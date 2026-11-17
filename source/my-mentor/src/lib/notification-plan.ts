@@ -1,5 +1,6 @@
 // Pure planner for accountability notifications (no device APIs, so it is unit-tested).
 // Deliberately has no runtime imports so Node's test runner can load it directly.
+import { type BrainPrefs, type CategoryKey, categoryOf, decide } from './brain';
 import type { Profile } from './store';
 
 const dateKey = (d: Date) => new Date(d.getTime() + 330 * 60000).toISOString().slice(0, 10); // same as metrics.dateKey (IST)
@@ -29,10 +30,17 @@ export type PlanExtras = {
   /** Adaptive 6 AM–11 PM nudges (opt-in). `line` returns the text for a given IST hour/minute, or null for none. */
   /** Fixed daily notifications (timesheet review, evening check-in, detox). `days` limits by weekday (0 = Sunday). */
   fixed?: { time: string; title: string; body: string; route: string; kind: string; days?: number[] }[];
-  nudges?: { gapMin: number; line: (hour: number, minute: number, weekday: number) => { title: string; body: string; route: string } | null };
+  nudges?: { gapMin: number; line: (hour: number, minute: number, weekday: number) => { title: string; body: string; route: string; id?: string } | null };
+  /** Wake-up workflow for each day (already decided by wake.ts): exempt from quiet hours because the person set the time. */
+  wake?: { day: string; atMin?: number; at?: Date; kind: string; title: string; body: string }[];
+  /** Exact-time items with an urgency (deadline escalation, meals, special dates, custom reminders, monthly review). */
+  timed?: { day: string; atMin: number; kind: string; title: string; body: string; route?: string; urgency?: number }[];
+  /** The person's Notification Brain. When present, the decision engine filters, ranks and caps the plan. */
+  brain?: { prefs: BrainPrefs; responseRate?: Partial<Record<CategoryKey, number>> };
 };
 
-export type Planned = { at: Date; title: string; body: string; data: Record<string, string>; category?: string };
+export type Planned = { at: Date; title: string; body: string; data: Record<string, string>; category?: string; id?: string; cat?: CategoryKey; urgency?: number };
+export const WAKE_ACTIONS = 'wake';
 
 const toMin = (t: string) => {
   const [h, m] = t.split(':').map(Number);
@@ -112,7 +120,7 @@ export function planNotifications(p: Profile, s: NotifSettings, now = new Date()
         // Skip a slot that sits within 10 minutes of another planned notification, so two never arrive together.
         if (out.some((o) => Math.abs(o.at.getTime() - at.getTime()) < 10 * 60000)) continue;
         const line = x.nudges.line(Math.floor(m / 60), m % 60, new Date(`${day}T12:00:00+05:30`).getUTCDay());
-        if (line) out.push({ at, title: line.title, body: line.body, data: { kind: 'nudge', day, route: line.route } });
+        if (line) out.push({ at, title: line.title, body: line.body, data: { kind: 'nudge', day, route: line.route, ...(line.id ? { nudgeId: line.id } : {}) } });
       }
     }
   }
@@ -144,5 +152,39 @@ export function planNotifications(p: Profile, s: NotifSettings, now = new Date()
       if (ok(at, m)) out.push({ at, title: 'Plan your week 🗓️', body: 'Ten minutes now saves hours later. Set 3 priorities for the week.', data: { kind: 'weekly', day } });
     }
   }
-  return out.sort((a, b) => a.at.getTime() - b.at.getTime());
+  // Wake-up workflow: at the person's own wake time, so quiet hours do not apply (pause still does).
+  for (const w of x.wake ?? []) {
+    const at = w.at ?? istDate(w.day, w.atMin ?? 0);
+    if (at.getTime() > now.getTime() + 5000 && at.getTime() >= pausedUntil && at.getTime() < now.getTime() + DAYS * 86400000)
+      out.push({ at, title: w.title, body: w.body, data: { kind: w.kind, day: w.day }, category: WAKE_ACTIONS, urgency: 30 });
+  }
+  for (const t of x.timed ?? []) {
+    const at = istDate(t.day, t.atMin);
+    if (at.getTime() < now.getTime() + DAYS * 86400000 && ok(at, t.atMin)) out.push({ at, title: t.title, body: t.body, data: { kind: t.kind, day: t.day, ...(t.route ? { route: t.route } : {}) }, urgency: t.urgency });
+  }
+
+  // Every notification gets a stable id (same plan twice = same ids, so nothing can be scheduled twice) and a category.
+  const hhmm = (d: Date) => new Date(d.getTime() + 330 * 60000).toISOString().slice(0, 16);
+  for (const o of out) {
+    o.id = `${o.data.kind}|${hhmm(o.at)}${o.data.kind === 'event' || o.data.kind === 'deadline' || o.data.kind === 'custom' || o.data.kind === 'occasion' ? `|${o.title.slice(0, 24)}` : ''}`;
+    o.cat = categoryOf(o.data.kind, o.data.nudgeId);
+    o.data.cat = o.cat;
+    o.data.id = o.id;
+  }
+  out.sort((a, b) => a.at.getTime() - b.at.getTime());
+  if (!x.brain) return out;
+
+  const byId = new Map<string, Planned>();
+  for (const o of out) if (!byId.has(o.id!)) byId.set(o.id!, o);
+  const d = decide(
+    out.map((o) => {
+      const ist = new Date(o.at.getTime() + 330 * 60000);
+      return { id: o.id!, at: o.at, cat: o.cat!, kind: o.data.kind, day: ist.toISOString().slice(0, 10), mins: ist.getUTCHours() * 60 + ist.getUTCMinutes(), weekday: ist.getUTCDay(), urgency: o.urgency };
+    }),
+    x.brain.prefs,
+    x.brain.responseRate,
+  );
+  return d.keep.map((k) => byId.get(k.id)!).slice(0, MAX_SCHEDULED);
 }
+/** Android keeps a limited number of pending alarms per app; stay well under it. */
+export const MAX_SCHEDULED = 180;

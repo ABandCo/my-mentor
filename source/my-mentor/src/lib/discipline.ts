@@ -102,26 +102,7 @@ export function glassesFromText(text: string): number | null {
   return /\ba glass\b|\bglass\b/.test(t) ? 1 : null;
 }
 
-// ---------- Wake / sleep ----------
-export type WakeEntry = { date: string; time: string; sleptAt?: string };
-export const wakeOf = (cols: Collections, date: string): WakeEntry | undefined => {
-  const r = row(cols, `wake:${date}`);
-  return r && typeof r.time === 'string' ? { date, time: r.time, sleptAt: typeof r.sleptAt === 'string' ? r.sleptAt : undefined } : undefined;
-};
-export const wakeRow = (date: string, time: string, sleptAt?: string) => ({ id: `wake:${date}`, kind: 'wake', date, time, ...(sleptAt ? { sleptAt } : {}) });
-
-const mins = (t: string) => {
-  const [h, m] = t.split(':').map(Number);
-  return h * 60 + m;
-};
-/** Minutes past the wake target (0 when on time or early). */
-export const lateByMin = (time: string, target: string) => Math.max(0, mins(time) - mins(target));
-/** The first open after 05:00 IST records the wake time; later opens never overwrite it. */
-export const shouldRecordWake = (cols: Collections, now = new Date()) => {
-  const ist = new Date(now.getTime() + 330 * 60000);
-  const h = ist.getUTCHours();
-  return h >= 5 && h < 14 && !wakeOf(cols, dateKey(now));
-};
+// Wake-up records live in wake.ts (scheduled, confirmed and app-open times are kept separate there).
 export const clockIst = (now = new Date()) => new Date(now.getTime() + 330 * 60000).toISOString().slice(11, 16);
 
 // ---------- Evening check-in + detox ----------

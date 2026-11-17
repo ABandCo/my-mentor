@@ -10,6 +10,10 @@ import { HBar } from '@/components/charts';
 import { IconButton, Pill, ProgressBar, ScreenHeader, Segmented, Sheet, StatTile } from '@/components/kit';
 import { Button, Card, ProgressRing, SectionTitle, T } from '@/components/ui';
 import { configOf, detoxStreak, waterStreak, waterTotals } from '@/lib/discipline';
+import { distractionWeek, focusSummary } from '@/lib/focus';
+import { totals } from '@/lib/notif-log';
+import { wakeWeek } from '@/lib/wake';
+import { useNotifSchedule } from '@/components/notification-bridge';
 import { spentVsBuilt, timeOf } from '@/lib/business';
 import { dateKey, level } from '@/lib/metrics';
 import { buildReport, reportHtml, type ReportKind } from '@/lib/reports';
@@ -19,6 +23,7 @@ import { colors, fonts, space } from '@/theme/tokens';
 
 export default function Reports() {
   const { state, dispatch } = useStore();
+  const { log } = useNotifSchedule();
   const today = dateKey();
   const [kind, setKind] = useState<ReportKind>('weekly');
   const [how, setHow] = useState(false);
@@ -144,6 +149,22 @@ export default function Reports() {
                       {sb.advisingOverCap ? <T variant="caption" style={{ color: colors.firmText }}>Doosron ko advise/motivate karne mein {sb.advisingPct}% time gaya (cap 20%). Isse ghatao: pehle apna kaam.</T> : null}
                     </>
                   )}
+                </Card>
+              );
+            })()}
+            {(() => {
+              const ww = wakeWeek(state.collections, state.profile.wake, today);
+              const fs = focusSummary(state.collections, today);
+              const dw = distractionWeek(state.collections, today);
+              const nt = totals(log, Date.now());
+              return (
+                <Card style={{ gap: 6 }}>
+                  <T variant="label">WAKE · FOCUS · NOTIFICATIONS · 7 DIN</T>
+                  <T variant="body">⏰ Wake-up: {ww.onTime} on time, {ww.late} late, {ww.unconfirmed} not recorded{ww.avgDelay !== null ? ` · average ${ww.avgDelay > 0 ? `${ww.avgDelay} min after` : `${-ww.avgDelay} min before`} target` : ''}</T>
+                  <T variant="body">🎯 Focus: {fs.sessions} sessions, {fs.minutes} min{fs.completedPct !== null ? `, completed what planned ${fs.completedPct}%` : ''}</T>
+                  <T variant="body">📵 Distractions: {dw.avg === null ? 'not logged' : `${dw.avg} min/day average (${dw.loggedDays} days logged)`}</T>
+                  <T variant="body">🔔 Notifications: {nt.due} due, {nt.opened} opened, {nt.acted} acted on</T>
+                  <T variant="caption">"Not recorded" days are never counted as late or missed.</T>
                 </Card>
               );
             })()}

@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { WakeCard } from '@/components/wake-card';
 import { DisciplineCard } from '@/components/discipline-card';
 import { MentorOrb } from '@/components/mentor-orb';
 import { Button, Card, Chip, EmptyState, ProgressRing, SectionTitle, Skeleton, T, tap } from '@/components/ui';
@@ -134,6 +135,7 @@ export default function Home() {
           </Animated.View>
         ) : null}
 
+        <WakeCard />
         <DisciplineCard />
 
         {/* Today's One Thing */}

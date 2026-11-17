@@ -14,7 +14,7 @@ import { bucketsFor, DEFAULT_DURATION, minutesLeftToday, PRIORITIES, type Priori
 import { uid, useStore } from '@/lib/store';
 import { colors, fonts, radius, space } from '@/theme/tokens';
 
-type Item = Row & { title: string; date: string; time?: string; done?: boolean; remindMin?: number; note?: string; priority?: Priority; durationMin?: number };
+type Item = Row & { title: string; date: string; time?: string; done?: boolean; remindMin?: number; note?: string; priority?: Priority; durationMin?: number; deadline?: string; postponed?: number };
 const shift = (d: string, n: number) => new Date(new Date(`${d}T12:00:00+05:30`).getTime() + n * 86400000).toISOString().slice(0, 10);
 const label = (d: string, today: string) => (d === today ? 'Today' : d === shift(today, 1) ? 'Tomorrow' : d === shift(today, -1) ? 'Yesterday' : new Date(`${d}T12:00:00+05:30`).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' }));
 
@@ -55,6 +55,8 @@ export default function Planner() {
                   {i.time ? <Pill label={`${i.time}${i.remindMin ? ` · remind ${i.remindMin}m before` : ''}`} tone="sky" icon="time-outline" /> : <Pill label="Any time" tone="sand" />}
                   {overdue && i.date < today ? <Pill label={`Overdue · ${label(i.date, today)}`} tone="sand" /> : null}
                   <Pill label={`${i.durationMin ?? DEFAULT_DURATION} min`} tone="sand" />
+                  {(i.postponed ?? 0) > 0 ? <Pill label={`Moved ${i.postponed}×`} tone="gold" /> : null}
+                  {i.deadline ? <Pill label={`Due ${i.deadline}`} tone="firm" /> : null}
                   {i.priority === 'high' ? <Pill label="High" tone="gold" /> : i.priority === 'low' ? <Pill label="Low" tone="sand" /> : null}
                 </View>
               </Pressable>
@@ -138,6 +140,7 @@ function ItemForm({ open, onClose, day, edit }: { open: boolean; onClose: () => 
   const [remind, setRemind] = useState(15);
   const [priority, setPriority] = useState<Priority>('med');
   const [dur, setDur] = useState(DEFAULT_DURATION);
+  const [deadline, setDeadline] = useState('');
   const [seen, setSeen] = useState<string | undefined>();
   const key = open ? `${edit?.id ?? 'new'}-${day}` : undefined;
   if (key !== seen) {
@@ -148,6 +151,7 @@ function ItemForm({ open, onClose, day, edit }: { open: boolean; onClose: () => 
       setRemind(edit?.remindMin ?? 15);
       setPriority(edit?.priority ?? 'med');
       setDur(edit?.durationMin ?? DEFAULT_DURATION);
+      setDeadline(edit?.deadline ?? '');
     }
   }
   const okTime = time === '' || /^([01]?\d|2[0-3]):[0-5]\d$/.test(time);
@@ -167,6 +171,7 @@ function ItemForm({ open, onClose, day, edit }: { open: boolean; onClose: () => 
             <Chip key={m} label={`${m} min`} selected={dur === m} onPress={() => setDur(m)} />
           ))}
         </View>
+        <TextInput value={deadline} onChangeText={setDeadline} placeholder="Deadline today, optional (HH:MM): reminders escalate until it's done" placeholderTextColor={colors.muted} style={[styles.input, deadline !== '' && !/^([01]\d|2[0-3]):[0-5]\d$/.test(deadline) && { borderColor: colors.firm }]} maxLength={5} />
         {time ? (
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
             {[0, 5, 15, 30, 60].map((m) => (
@@ -176,12 +181,13 @@ function ItemForm({ open, onClose, day, edit }: { open: boolean; onClose: () => 
         ) : null}
         <Button
           label={edit ? 'Save' : 'Add'}
-          disabled={!title.trim() || !okTime}
+          disabled={!title.trim() || !okTime || (deadline !== '' && !/^([01]\d|2[0-3]):[0-5]\d$/.test(deadline))}
           onPress={() => {
-            dispatch({ type: 'col/put', table: 'planner_items', row: { id: edit?.id ?? uid(), title: title.trim(), date: day, time: time ? norm(time) : undefined, remindMin: time ? remind : undefined, priority, durationMin: dur, done: edit?.done ?? false } });
+            dispatch({ type: 'col/put', table: 'planner_items', row: { id: edit?.id ?? uid(), title: title.trim(), date: day, time: time ? norm(time) : undefined, remindMin: time ? remind : undefined, priority, durationMin: dur, deadline: deadline || null, done: edit?.done ?? false } });
             onClose();
           }}
         />
+        {edit && !edit.done ? <Button kind="soft" label="Move to tomorrow" onPress={() => { dispatch({ type: 'col/put', table: 'planner_items', row: { id: edit.id, date: shift(day, 1), postponed: (edit.postponed ?? 0) + 1 } }); onClose(); }} /> : null}
         {edit ? <Button kind="firm" label="Delete" onPress={() => { dispatch({ type: 'col/del', table: 'planner_items', id: edit.id }); onClose(); }} /> : null}
       </View>
     </Sheet>

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  DEFAULT_CONFIG, configOf, configRow, detoxStreak, disciplineScore, eveningRow, glassesFromText, lateByMin, shouldRecordWake, waterOn, waterRow, waterStreak, waterTotals, wakeRow,
+  DEFAULT_CONFIG, configOf, configRow, detoxStreak, disciplineScore, eveningRow, glassesFromText, waterOn, waterRow, waterStreak, waterTotals,
 } from '../src/lib/discipline.ts';
 import { eveningAccountability, lateWakeLine, nudgeGap, nudgeTimes, pickNudge, slotOf, timeUseFlag } from '../src/lib/nudges.ts';
 import { LESSONS, dayOfYear, lessonFor } from '../src/lib/wisdom.ts';
@@ -37,17 +37,6 @@ test('config defaults and clamping; nudges are opt-in', () => {
   assert.equal(c.role, 'priya');
   assert.equal(c.nudgeEvery, 15);
   assert.deepEqual(DEFAULT_CONFIG.workDays, [1, 2, 3, 4, 5, 6]);
-});
-
-test('wake: records once after 05:00, lateness', () => {
-  assert.equal(shouldRecordWake({}, ist('2026-10-25T04:30:00')), false);
-  assert.equal(shouldRecordWake({}, ist('2026-10-25T08:40:00')), true);
-  assert.equal(shouldRecordWake(put({}, wakeRow('2026-10-25', '08:40')), ist('2026-10-25T09:00:00')), false);
-  assert.equal(lateByMin('08:40', '06:00'), 160);
-  assert.equal(lateByMin('05:50', '06:00'), 0);
-  assert.match(lateWakeLine('08:40', 160, 'en')!, /tomorrow will be harder/);
-  assert.match(lateWakeLine('08:40', 160, 'hi')!, /कल मुश्किल/);
-  assert.equal(lateWakeLine('06:10', 10), null);
 });
 
 test('detox streak ignores an unanswered today', () => {

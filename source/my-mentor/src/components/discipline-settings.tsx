@@ -99,7 +99,7 @@ export function DisciplineSettings() {
         <Switch value={cfg.shareSummary} onValueChange={(v) => save({ shareSummary: v })} />
       </View>
       <View style={{ flexDirection: 'row', gap: space(1) }}>
-        <TimeField label="Uthne ka target" value={cfg.wakeTarget} onSave={(v) => save({ wakeTarget: v })} />
+        <TimeField label="Uthne ka target" value={state.profile.wake} onSave={(v) => dispatch({ type: 'setProfile', profile: { wake: v } })} />
         <TimeField label="Evening check-in" value={cfg.eveningCheckin} onSave={(v) => save({ eveningCheckin: v })} />
         <TimeField label="Detox cut-off" value={cfg.detoxCutoff} onSave={(v) => save({ detoxCutoff: v })} />
       </View>

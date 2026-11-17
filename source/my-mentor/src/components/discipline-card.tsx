@@ -9,11 +9,9 @@ import { dayStats } from '@/lib/day-stats';
 import { billingPace, billRow, billedOn, inr } from '@/lib/billing';
 import { uid } from '@/lib/store';
 import {
-  clockIst, configOf, detoxStreak, eveningOf, eveningRow, lateByMin, shouldRecordWake, wakeOf, wakeRow, waterOn, waterRow, waterStreak,
+  clockIst, configOf, detoxStreak, eveningOf, eveningRow, waterOn, waterRow, waterStreak,
 } from '@/lib/discipline';
 import { dateKey, istHour } from '@/lib/metrics';
-import { lateWakeLine } from '@/lib/nudges';
-import { notifyNow } from '@/lib/notifications';
 import { useStore } from '@/lib/store';
 import { dayOfYear, lessonFor } from '@/lib/wisdom';
 import { say } from '@/lib/nudges';
@@ -131,25 +129,13 @@ export function DisciplineCard() {
   const cfg = configOf(cols);
   const today = dateKey();
   const hour = istHour();
-  const wake = wakeOf(cols, today);
   const eve = eveningOf(cols, today);
   const [shipped, setShipped] = useState('');
   const [fix, setFix] = useState('');
   const [detox, setDetox] = useState<boolean | null>(null);
 
-  // First open after 05:00 IST records the wake time (once).
-  useEffect(() => {
-    if (!state.hydrated || !shouldRecordWake(cols)) return;
-    const time = clockIst();
-    dispatch({ type: 'col/put', table: 'journal_entries', row: wakeRow(today, time) });
-    const line = lateWakeLine(time, lateByMin(time, cfg.wakeTarget), cfg.nudgeLang);
-    if (line && Platform.OS !== 'web' && cfg.role === 'arpan') notifyNow('Uthne ka time', line).catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.hydrated]);
-
   const score = useMemo(() => dayStats(state, today).score, [state, today]);
 
-  const late = wake ? lateByMin(wake.time, cfg.wakeTarget) : 0;
   const [eh, em] = cfg.eveningCheckin.split(':').map(Number);
   const [ch, cm] = clockIst().split(':').map(Number);
   const eveningOpen = ch * 60 + cm >= eh * 60 + em;
@@ -165,32 +151,13 @@ export function DisciplineCard() {
 
       <WaterRow />
 
-      {wake ? (
-        <View style={{ gap: 6 }}>
-          <T variant="body">⏰ Aaj uthe: {wake.time}{late >= 30 ? ` · target ${cfg.wakeTarget}, ${late} min late` : ' · on time ✓'}</T>
-          {late >= 30 ? <T variant="caption" style={{ color: colors.firmText }}>{lateWakeLine(wake.time, late, cfg.nudgeLang)}</T> : null}
-          {!wake.sleptAt ? (
-            <View style={{ gap: 6 }}>
-              <T variant="caption">Kal raat kab soye?</T>
-              <View style={s.chips}>
-                {SLEEP_CHIPS.map((c) => (
-                  <Chip key={c.v} label={c.label} onPress={() => dispatch({ type: 'col/put', table: 'journal_entries', row: wakeRow(today, wake.time, c.v) })} />
-                ))}
-              </View>
-            </View>
-          ) : (
-            <T variant="caption">Soya: {wake.sleptAt}</T>
-          )}
-        </View>
-      ) : null}
-
       <QuickAdd role={cfg.role} />
       {cfg.role === 'arpan' ? <BillingRow /> : null}
 
       <LessonRow lang={cfg.nudgeLang} today={today} />
       {new Date(Date.now() + 330 * 60000).getUTCDay() === 0 ? <SundayRow lang={cfg.nudgeLang} /> : null}
 
-      <Button kind="gold" label="▶ Abhi 10 minute ka kaam shuru karo" onPress={() => router.push('/planner')} />
+      <Button kind="gold" label="▶ Abhi 10 minute ka focus shuru karo" onPress={() => router.push('/focus?min=10' as never)} />
 
       {eveningOpen || eve ? (
         eve ? (

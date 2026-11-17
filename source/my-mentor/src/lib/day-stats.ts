@@ -1,6 +1,7 @@
 // Today's numbers in one place (used by the Today card and by the Couple Space summary).
 import { liveRows } from './collections';
-import { clockIst, configOf, detoxStreak, disciplineScore, eveningOf, wakeOf, waterOn } from './discipline';
+import { clockIst, configOf, detoxStreak, disciplineScore, eveningOf, waterOn } from './discipline';
+import { wakeRecord } from './wake';
 import { isScheduled } from './habit-stats';
 import { habitsWithMeta } from './habits';
 import { streaks } from './metrics';
@@ -27,7 +28,7 @@ export function dayStats(state: State, today: string) {
     habitsTotal: habits.length,
     oneThingDone: one ? !!one.done : null,
     detoxFree: eve ? eve.detoxFree : null,
-    woke: wakeOf(cols, today)?.time ?? null,
+    woke: wakeRecord(cols, today, state.profile.wake).actual ?? null,
     clock: clockIst(),
   };
 }

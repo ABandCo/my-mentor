@@ -1,6 +1,8 @@
 // Builds the "recorded facts" the mentor may see. Only real records; never estimates. Kept small (a few KB).
 import { bestStreak, habitStats, habitStreak, lastStatuses, slippingHabits, weekdayPattern } from '../habit-stats';
-import { configOf, detoxStreak, eveningOf, wakeOf, waterOn, waterStreak } from '../discipline';
+import { brainOf } from '../brain';
+import { configOf, detoxStreak, eveningOf, waterOn, waterStreak } from '../discipline';
+import { wakeRecord, wakeWeek } from '../wake';
 import { adherence, dateKey, istHour, lastNDates, streaks } from '../metrics';
 import { insightsForAi } from '../push-coach';
 import type { State } from '../store';
@@ -28,13 +30,18 @@ export function buildContext(s: State, cats: Category[], now = new Date()): Reco
   };
 
   const dc = configOf(s.collections);
-  const wk = wakeOf(s.collections, today);
+  const wk = wakeRecord(s.collections, today, p.wake);
+  const ww = wakeWeek(s.collections, p.wake, today);
+  const br = brainOf(s.collections);
   ctx.discipline = {
     role: dc.role, // 'arpan' | 'priya': picks Krishna's voice (see prompt rules)
     waterToday: `${waterOn(s.collections, today)}/${dc.waterTarget}`,
     waterStreakDays: waterStreak(s.collections, dc.waterTarget, today),
-    wakeTarget: dc.wakeTarget,
-    wokeAt: wk?.time ?? 'not recorded',
+    wakeTarget: p.wake,
+    wokeAt: wk.actual ?? 'not confirmed by the person (do not assume)',
+    wakeLast7Days: { onTime: ww.onTime, late: ww.late, notRecorded: ww.unconfirmed, trend: ww.trend },
+    mentorPersonality: br.personality,
+    personsStandingInstructions: br.instructions || 'none',
     detoxFreeStreakDays: detoxStreak(s.collections, today),
     eveningCheckinDone: !!eveningOf(s.collections, today),
   };

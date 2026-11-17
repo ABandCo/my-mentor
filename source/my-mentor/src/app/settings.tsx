@@ -138,6 +138,11 @@ export default function Settings() {
         </Card>
 
         {/* Reminders */}
+        <Card tone="honey" style={{ gap: 8 }}>
+          <T variant="h2">My Notification Brain</T>
+          <T variant="body">Choose which reminders you get, when, how often and in what tone. See what was really delivered.</T>
+          <Button label="Open My Notification Brain" onPress={() => router.push('/notification-brain' as never)} />
+        </Card>
         <NotificationCard />
         <DisciplineSettings />
         <CalendarCard />
