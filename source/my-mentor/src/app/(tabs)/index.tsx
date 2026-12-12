@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { StarterCard } from '@/components/starter-card';
 import { WakeCard } from '@/components/wake-card';
 import { DisciplineCard } from '@/components/discipline-card';
 import { MentorOrb } from '@/components/mentor-orb';
@@ -135,6 +136,7 @@ export default function Home() {
           </Animated.View>
         ) : null}
 
+        <StarterCard />
         <WakeCard />
         <DisciplineCard />
 

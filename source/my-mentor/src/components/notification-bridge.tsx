@@ -16,6 +16,8 @@ import { presentedIds, reschedule } from '@/lib/notifications';
 import { fixedNotifications, nudgeGap, pickNudge, say } from '@/lib/nudges';
 import { registerPush, touchPush } from '@/lib/push';
 import { customOf, occasionsOf, timedFor } from '@/lib/reminders';
+import { anchorNotifs, dietActive, dietPrefs, starterOf, viewOf } from '@/lib/starter';
+import { actionsMap } from '@/lib/starter-data';
 import { HourStatus, useStore } from '@/lib/store';
 import { confirmNowRow, snoozeRow, wakeNotifs, wakeRecord } from '@/lib/wake';
 import type { L } from '@/lib/wisdom';
@@ -65,7 +67,13 @@ export function extrasFrom(s: ReturnType<typeof useStore>['state'], stats: Parti
     sayTitle: sayT,
   }).map((t) => (t.kind === 'deadline' ? { ...t, body: addTone(t.body, lang, brain.personality, t.atMin) } : t));
 
-  const base: PlanExtras = { events, ignoredRecent: ignored, wake, timed, brain: { prefs: brain, responseRate: responseRates(stats) } };
+  // My 7-Day Start: a small notification diet while the habit forms (saved settings are never changed), plus one prompt at the person's routine.
+  const sc = starterOf(s.collections);
+  const sv = viewOf(sc, today, sc ? actionsMap(s, sc.startedOn, today) : {});
+  const diet = dietActive(sc, sv);
+  const anchors = sc && diet ? anchorNotifs(sc, sv, days, today, sayL, sayT) : [];
+  const prefsNow = diet ? dietPrefs(brain, sv.idx, !!sc?.tiny) : brain;
+  const base: PlanExtras = { events, ignoredRecent: ignored, wake, timed: [...timed, ...anchors], brain: { prefs: prefsNow, responseRate: responseRates(stats) } };
   if (s.notif.serverPush) return base; // the server sends nudges and fixed prompts
   const fixed = fixedNotifications(cfg, lang);
   if (!cfg.nudgesOn) return { ...base, fixed };
@@ -102,7 +110,7 @@ function signature(s: ReturnType<typeof useStore>['state']): string {
     .map((r) => `${r.id}:${r.done ? 1 : 0}:${r.time ?? ''}:${r.deadline ?? ''}:${r.date}:${r.postponed ?? 0}`)
     .join(',');
   const rem = Object.values(j).filter((r) => r.kind === 'reminder' || r.kind === 'occasion').map((r) => `${r.id}:${r.updatedAt}`).join(',');
-  return [items, rem, j['cfg:disc']?.updatedAt, j['cfg:brain']?.updatedAt, j[`wake:${today}`]?.updatedAt, s.oneThing[today]?.done ? 1 : 0].join('|');
+  return [items, rem, j['starter:cfg']?.updatedAt, Object.keys(s.mood).length, Object.keys(j).filter((k) => k.startsWith('water:') || k.startsWith('eve:') || k.startsWith('focus:')).length, j['cfg:disc']?.updatedAt, j['cfg:brain']?.updatedAt, j[`wake:${today}`]?.updatedAt, s.oneThing[today]?.done ? 1 : 0].join('|');
 }
 
 export function NotificationBridge({ children }: { children: ReactNode }) {

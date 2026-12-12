@@ -110,7 +110,7 @@ const KIND_CAT: Record<string, CategoryKey> = {
   wake: 'wake', wake_followup: 'wake', wake_snooze: 'wake',
   morning: 'morning_motivation', hourly: 'work', followup: 'work', event: 'pending_tasks', deadline: 'pending_tasks',
   evening: 'evening_review', weekly: 'weekly_review', monthly: 'monthly_review', timesheet: 'financial', detox: 'sleep',
-  meal: 'food', occasion: 'special', custom: 'custom', postponed: 'procrastination', focus_end: 'work',
+  meal: 'food', anchor: 'daily_targets', occasion: 'special', custom: 'custom', postponed: 'procrastination', focus_end: 'work',
 };
 /** Nudge template ids (see nudges.ts) to categories. A test checks that every template id is mapped. */
 const NUDGE_CAT: Record<string, CategoryKey> = {
