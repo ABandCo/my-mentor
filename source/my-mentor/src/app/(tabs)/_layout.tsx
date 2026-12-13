@@ -17,6 +17,7 @@ export default function TabLayout() {
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bg } }}>
       <Tabs.Screen name="index" />
       <Tabs.Screen name="habits" />
+      <Tabs.Screen name="goals" />
       <Tabs.Screen name="mentor" />
       <Tabs.Screen name="grow" />
       <Tabs.Screen name="me" />

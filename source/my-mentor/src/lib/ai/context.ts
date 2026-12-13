@@ -3,6 +3,7 @@ import { bestStreak, habitStats, habitStreak, lastStatuses, slippingHabits, week
 import { brainOf } from '../brain';
 import { configOf, detoxStreak, eveningOf, waterOn, waterStreak } from '../discipline';
 import { wakeRecord, wakeWeek } from '../wake';
+import { cfgOf as scrCfg, dayTotal as scrDay, loggedOn as scrLogged, weekOf as scrWeek } from '../screen-time';
 import { adherence, dateKey, istHour, lastNDates, streaks } from '../metrics';
 import { insightsForAi } from '../push-coach';
 import type { State } from '../store';
@@ -40,6 +41,9 @@ export function buildContext(s: State, cats: Category[], now = new Date()): Reco
     wakeTarget: p.wake,
     wokeAt: wk.actual ?? 'not confirmed by the person (do not assume)',
     wakeLast7Days: { onTime: ww.onTime, late: ww.late, notRecorded: ww.unconfirmed, trend: ww.trend },
+    scrollMinutesToday: scrLogged(s.collections, today) ? scrDay(s.collections, today) : 'not logged',
+    scrollLimitMinutes: scrCfg(s.collections).limit,
+    scrollAvgLast7LoggedDays: scrWeek(s.collections, scrCfg(s.collections).limit, today).avg ?? 'not logged',
     mentorPersonality: br.personality,
     personsStandingInstructions: br.instructions || 'none',
     detoxFreeStreakDays: detoxStreak(s.collections, today),

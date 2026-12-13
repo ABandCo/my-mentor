@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Bars, DayCircle, HBar, HeatGrid } from '@/components/charts';
 import { HabitForm, TEMPLATES } from '@/components/habit-form';
 import { Icon, IconButton, Pill, Row, Segmented, Sheet, StatTile } from '@/components/kit';
+import { HabitPacks } from '@/components/habit-packs';
 import { WaterRow } from '@/components/discipline-card';
 import { Button, Card, EmptyState, ProgressRing, SectionTitle, T, tap } from '@/components/ui';
 import { bestStreak, habitStats, habitStreak, heatmap, isScheduled, statusOn } from '@/lib/habit-stats';
@@ -85,6 +86,7 @@ export default function Habits() {
           ]}
         />
 
+        {state.habits.length < 4 ? <HabitPacks compact /> : null}
         <Card><WaterRow /></Card>
 
         {/* Insights strip: always visible */}

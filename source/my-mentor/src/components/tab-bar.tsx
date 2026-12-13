@@ -10,6 +10,7 @@ import { colors, fonts, radius, shadow, space } from '@/theme/tokens';
 const ITEMS: Record<string, { label: string; icon: string }> = {
   index: { label: 'Home', icon: '🏡' },
   habits: { label: 'Habits', icon: '🌱' },
+  goals: { label: 'Goals', icon: '🎯' },
   mentor: { label: 'Mentor', icon: '' },
   grow: { label: 'Grow', icon: '📈' },
   me: { label: 'Me', icon: '🙂' },
