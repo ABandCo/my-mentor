@@ -140,7 +140,7 @@ export default function Habits() {
 
         {/* DAILY */}
         {view === 'daily' && hs.length > 0 && (
-          <View style={{ gap: space(1.5) }}>
+          <View style={{ gap: space(0.75) }}>
             {hs.map((h, i) => {
               const c = colorOf(h, i);
               const sc = isScheduled(h, today);
@@ -151,7 +151,7 @@ export default function Habits() {
                   <Card style={[styles.hCard, { borderLeftColor: c }]}>
                     <View style={styles.hTop}>
                       <View style={[styles.emoji, { backgroundColor: c + '22' }]}>
-                        <Text style={{ fontSize: 22 }}>{h.emoji}</Text>
+                        <Text style={{ fontSize: 17 }}>{h.emoji}</Text>
                       </View>
                       <View style={{ flex: 1 }}>
                         <Text style={styles.hName} numberOfLines={1}>
@@ -170,12 +170,12 @@ export default function Habits() {
                         onPress={() => toggleDone(h.id, today)}
                         onLongPress={() => setSheet({ habitId: h.id, date: today })}
                         style={[styles.check, { borderColor: c }, s === 'done' && { backgroundColor: c }]}>
-                        {s === 'done' ? <Icon name="checkmark" size={22} color="#fff" /> : s ? <Text style={{ color: c, fontFamily: fonts.bodyBold }}>{s === 'partial' ? '◐' : s === 'missed' ? '✕' : '☾'}</Text> : null}
+                        {s === 'done' ? <Icon name="checkmark" size={18} color="#fff" /> : s ? <Text style={{ color: c, fontFamily: fonts.bodyBold }}>{s === 'partial' ? '◐' : s === 'missed' ? '✕' : '☾'}</Text> : null}
                       </Pressable>
                     </View>
                     <View style={styles.dots}>
                       {week.map((d) => (
-                        <DayCircle key={d} date={d} color={c} size={34} status={statusOn(base, h.id, d)} scheduled={isScheduled(h, d)} isToday={d === today} onPress={() => toggleDone(h.id, d)} onLongPress={() => setSheet({ habitId: h.id, date: d })} />
+                        <DayCircle key={d} date={d} color={c} size={26} status={statusOn(base, h.id, d)} scheduled={isScheduled(h, d)} isToday={d === today} onPress={() => toggleDone(h.id, d)} onLongPress={() => setSheet({ habitId: h.id, date: d })} />
                       ))}
                     </View>
                     {h.minVersion && s !== 'done' ? <Text style={styles.minv}>Bad day? Minimum: {h.minVersion}</Text> : null}
@@ -366,12 +366,12 @@ const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space(1) },
   tpl: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: space(1.5), borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.hairline },
   tplText: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.ink },
-  hCard: { gap: space(1.5), borderLeftWidth: 6, padding: space(2) },
-  hTop: { flexDirection: 'row', alignItems: 'center', gap: space(1.5) },
-  emoji: { width: 46, height: 46, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  hName: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.ink },
-  hSub: { fontFamily: fonts.body, fontSize: 12, color: colors.muted, marginTop: 1 },
-  check: { width: 44, height: 44, borderRadius: 22, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center' },
+  hCard: { gap: space(0.75), borderLeftWidth: 5, paddingVertical: space(1), paddingHorizontal: space(1.5) },
+  hTop: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
+  emoji: { width: 34, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  hName: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.ink },
+  hSub: { fontFamily: fonts.body, fontSize: 11, color: colors.muted, marginTop: 0 },
+  check: { width: 38, height: 38, borderRadius: 19, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center' },
   dots: { flexDirection: 'row', justifyContent: 'space-between' },
-  minv: { fontFamily: fonts.bodyMedium, fontSize: 12, color: colors.accentText },
+  minv: { fontFamily: fonts.bodyMedium, fontSize: 11, color: colors.accentText },
 });

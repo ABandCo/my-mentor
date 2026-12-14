@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <style name="MmPauseTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <item name="android:windowBackground">@color/mm_warm_white</item>
+    <item name="android:statusBarColor">@color/mm_warm_white</item>
+    <item name="android:navigationBarColor">@color/mm_warm_white</item>
+    <item name="android:windowLightStatusBar">true</item>
+    <item name="android:colorAccent">@color/mm_sage</item>
+    <item name="android:colorPrimary">@color/mm_sage</item>
+    <item name="android:windowAnimationStyle">@android:style/Animation.Activity</item>
+  </style>
+</resources>

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "My Mentor · Goals". RemoteViews: only LinearLayout and TextView. Texts are filled by MmWidgets.kt. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/mm_g_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/mm_widget_bg"
+  android:orientation="vertical"
+  android:paddingLeft="12dp"
+  android:paddingTop="10dp"
+  android:paddingRight="12dp"
+  android:paddingBottom="8dp">
+
+  <TextView
+    android:id="@+id/mm_g_title"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:ellipsize="end"
+    android:maxLines="1"
+    android:text="@string/mm_widget_goals_label"
+    android:textColor="@color/mm_sage"
+    android:textSize="12sp"
+    android:textStyle="bold" />
+
+  <TextView
+    android:id="@+id/mm_g_list"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_marginTop="4dp"
+    android:layout_weight="1"
+    android:ellipsize="end"
+    android:maxLines="6"
+    android:text="@string/mm_widget_empty"
+    android:textColor="@color/mm_ink"
+    android:textSize="12sp" />
+
+  <TextView
+    android:id="@+id/mm_g_line"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="4dp"
+    android:background="@drawable/mm_widget_chip"
+    android:ellipsize="end"
+    android:maxLines="2"
+    android:paddingLeft="8dp"
+    android:paddingTop="4dp"
+    android:paddingRight="8dp"
+    android:paddingBottom="4dp"
+    android:textColor="@color/mm_ink"
+    android:textSize="11sp" />
+</LinearLayout>

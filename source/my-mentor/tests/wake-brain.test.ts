@@ -303,7 +303,7 @@ test('focus: timestamp timer, outcome prompt after the app was closed, breaks, s
   assert.equal(breakFor('pomodoro', 1), 5);
   assert.equal(breakFor('pomodoro', 4), 15);
   assert.equal(breakFor('deep', 4), 10);
-  assert.deepEqual(PRESETS.map((p) => p.min), [25, 50]);
+  assert.deepEqual(PRESETS.map((p) => p.min), [2, 25, 50]);
   let c: any = {};
   for (let i = 0; i < 4; i++) c = put(c, sessionRow({ ...done, id: `s${i}`, outcome: i < 3 ? 'yes' : 'no' } as Session));
   assert.equal(sessionsOf(c).length, 4);

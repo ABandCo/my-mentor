@@ -72,7 +72,7 @@ export type State = {
 
 export const defaultProfile: Profile = {
   language: 'en',
-  coachingStyle: 'strict',
+  coachingStyle: 'gentle',
   focusAreas: ['accountability', 'communication', 'practice', 'health'],
   wake: '06:30',
   sleep: '22:30',

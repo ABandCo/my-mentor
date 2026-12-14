@@ -1,0 +1,17 @@
+// My Mentor's own Android features (automatic app minutes, the opt-in "pause before Instagram" screen and the two
+// home-screen widgets). Autolinked by Expo from the project's modules/ folder; built with the app on GitHub Actions.
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.mmnative'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.mmnative"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}

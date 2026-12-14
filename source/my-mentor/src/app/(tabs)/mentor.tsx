@@ -74,7 +74,7 @@ export default function MentorScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         {/* Header */}
         <View style={styles.header}>
           <View style={{ width: 70, height: 70, alignItems: 'center', justifyContent: 'center', marginLeft: -12 }}>

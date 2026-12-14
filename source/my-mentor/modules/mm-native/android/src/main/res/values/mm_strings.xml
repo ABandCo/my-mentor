@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="mm_pause_service_label">My Mentor: pause before apps</string>
+  <string name="mm_pause_service_description">My Mentor only notices when Instagram, YouTube or Facebook opens, to show you a short pause screen. It never reads what is on your screen.</string>
+  <string name="mm_widget_today_label">My Mentor · Today</string>
+  <string name="mm_widget_today_description">Your One Thing, habits and goals for today.</string>
+  <string name="mm_widget_goals_label">My Mentor · Goals</string>
+  <string name="mm_widget_goals_description">Your goals and whether today moved them closer.</string>
+  <string name="mm_widget_empty">Open My Mentor to fill this widget</string>
+  <string name="mm_widget_title">My Mentor</string>
+</resources>

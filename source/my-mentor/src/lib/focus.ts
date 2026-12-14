@@ -4,8 +4,9 @@
 import { type Collections, liveRows } from './collections';
 import { dateKey, lastNDates } from './metrics';
 
-export type SessionKind = 'pomodoro' | 'deep' | 'custom';
+export type SessionKind = 'starter' | 'pomodoro' | 'deep' | 'custom';
 export const PRESETS: { key: SessionKind; label: string; min: number; breakMin: number; longBreakMin?: number }[] = [
+  { key: 'starter', label: 'Just 2 minutes', min: 2, breakMin: 1 },
   { key: 'pomodoro', label: '25 min Pomodoro', min: 25, breakMin: 5, longBreakMin: 15 },
   { key: 'deep', label: '50 min deep work', min: 50, breakMin: 10 },
 ];

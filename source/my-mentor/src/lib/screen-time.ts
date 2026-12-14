@@ -1,10 +1,10 @@
 // Time Mentor: screen-time awareness, honestly scoped.
-// What the app CAN do: record the minutes you read from your phone's own Digital Wellbeing / each app's activity screen,
-// compare them with a limit YOU set, show the weekly trend, turn the excess into hours you could reclaim, and suggest a
-// replacement for the moment you usually scroll (an if-then plan).
-// What it CANNOT do without extra phone permissions: count individual reels or read other apps. Counting reels would need
-// an Android Accessibility service reading other apps' screens, which Google restricts and which is a serious privacy risk,
-// so it is deliberately not built. Pure module; rows live in journal_entries (`scr:<date>:<app>`, `scrcfg`).
+// What the app CAN do: fill in each day's minutes for Instagram, YouTube, Facebook and WhatsApp automatically when the person
+// turns on Android "Usage access" (opt-in; rows marked `auto: true`), or record the minutes they type from Digital Wellbeing;
+// compare them with a limit THEY set, show the weekly trend, turn the excess into hours (and rupees, at their own hourly value)
+// they could reclaim, and suggest a replacement for the moment they usually scroll (an if-then plan).
+// What it CANNOT do: count individual reels or read other apps' screens. The opt-in "pause before Instagram" screen only
+// learns WHICH app came to the front, never what is on it. Pure module; rows live in journal_entries (`scr:<date>:<app>`, `scrcfg`).
 import { type Collections } from './collections';
 import { lastNDates } from './metrics';
 import type { L } from './wisdom';
@@ -20,8 +20,8 @@ export const APPS: { key: AppKey; label: string; emoji: string; scroll: boolean 
 const SCROLL = APPS.filter((a) => a.scroll).map((a) => a.key);
 
 export const CANNOT_COUNT_REELS: L = {
-  en: 'The app cannot count reels. Phones do not let one app see inside another without special access that Google restricts and that would be a privacy risk. Read your minutes from Digital Wellbeing (search it in Settings) or from Instagram/YouTube\'s own activity screens and type them here: it takes 20 seconds.',
-  hi: 'ऐप रील गिन नहीं सकता। फ़ोन एक ऐप को दूसरे ऐप के अंदर देखने नहीं देता; इसके लिए ख़ास अनुमति चाहिए जिस पर Google रोक लगाता है और जो गोपनीयता के लिए जोखिम है। अपने मिनट Digital Wellbeing (Settings में खोजो) या Instagram/YouTube की अपनी एक्टिविटी स्क्रीन से देखकर यहाँ लिखो: 20 सेकंड लगते हैं।',
+  en: 'The app cannot count reels and never reads what is on your screen. On Android it can fill your minutes per app automatically once you turn on "Usage access" below. Otherwise read them from Digital Wellbeing (search it in Settings) and type them here: it takes 20 seconds.',
+  hi: 'ऐप रील गिन नहीं सकता और आपकी स्क्रीन पर क्या है, कभी नहीं पढ़ता। Android पर नीचे "Usage access" चालू करने के बाद यह हर ऐप के मिनट अपने-आप भर सकता है। नहीं तो Digital Wellbeing (Settings में खोजो) से देखकर यहाँ लिखो: 20 सेकंड लगते हैं।',
 };
 
 const row = (cols: Collections, id: string) => {
@@ -33,17 +33,25 @@ export const minutesOn = (cols: Collections, date: string, app: AppKey): number 
   return typeof m === 'number' && m >= 0 ? m : 0;
 };
 export const loggedOn = (cols: Collections, date: string): boolean => APPS.some((a) => !!row(cols, `scr:${date}:${a.key}`));
-/** Set the day's total minutes for one app (what Digital Wellbeing shows). Bounded to 16 hours. */
-export const screenRow = (date: string, app: AppKey, minutes: number) => ({ id: `scr:${date}:${app}`, kind: 'screen', date, app, minutes: Math.max(0, Math.min(960, Math.round(minutes))) });
+/** Set the day's total minutes for one app (what Digital Wellbeing shows). Bounded to 16 hours. `auto` marks minutes read from Usage access. */
+export const screenRow = (date: string, app: AppKey, minutes: number, auto = false) => ({
+  id: `scr:${date}:${app}`, kind: 'screen', date, app, minutes: Math.max(0, Math.min(960, Math.round(Number.isFinite(minutes) ? minutes : 0))), ...(auto ? { auto: true } : {}),
+});
+/** True when the stored minutes came from Usage access (not typed by the person). */
+export const isAutoOn = (cols: Collections, date: string, app: AppKey): boolean => row(cols, `scr:${date}:${app}`)?.auto === true;
 export const dayTotal = (cols: Collections, date: string, group: 'scroll' | 'all' = 'scroll') =>
   APPS.filter((a) => group === 'all' || a.scroll).reduce((s, a) => s + minutesOn(cols, date, a.key), 0);
 
-export type ScreenCfg = { limit: number; trigger?: Trigger };
+export type ScreenCfg = { limit: number; trigger?: Trigger; hourlyValue?: number };
 export const DEFAULT_LIMIT = 60;
 export const LIMITS = [30, 45, 60, 90, 120];
 export const cfgOf = (cols: Collections): ScreenCfg => {
   const r = row(cols, 'scrcfg');
-  return { limit: typeof r?.limit === 'number' && r.limit > 0 ? Math.min(600, r.limit) : DEFAULT_LIMIT, trigger: TRIGGERS.some((t) => t.key === r?.trigger) ? (r?.trigger as Trigger) : undefined };
+  return {
+    limit: typeof r?.limit === 'number' && r.limit > 0 ? Math.min(600, r.limit) : DEFAULT_LIMIT,
+    trigger: TRIGGERS.some((t) => t.key === r?.trigger) ? (r?.trigger as Trigger) : undefined,
+    hourlyValue: cleanHourly(r?.hourlyValue),
+  };
 };
 export const cfgRow = (c: Partial<ScreenCfg>) => ({ id: 'scrcfg', kind: 'screencfg', ...c });
 
@@ -97,4 +105,69 @@ export function mentorLine(todayMin: number | null, limit: number, w: Week): L {
   }
   const over = todayMin - limit;
   return { en: `${todayMin} min today, ${over} over your ${limit}-minute limit. What was the moment you picked it up? Pick one below and set an if-then plan for tomorrow.`, hi: `आज ${todayMin} मिनट, ${limit} मिनट की सीमा से ${over} ज़्यादा। फ़ोन किस पल उठाया था? नीचे एक चुनो और कल के लिए if-then प्लान बनाओ।` };
+}
+
+// ---------- Automatic minutes (Android Usage access) ----------
+/** Android package of each app that can be measured automatically ("other" stays manual). */
+export const AUTO_PACKAGES: Partial<Record<AppKey, string>> = {
+  instagram: 'com.instagram.android',
+  youtube: 'com.google.android.youtube',
+  facebook: 'com.facebook.katana',
+  whatsapp: 'com.whatsapp',
+};
+const IST_OFFSET = '+05:30';
+/** Start and end (ms) of a date key's day. Date keys are India time (see metrics.dateKey), so the window is too. */
+export function dayWindow(date: string): { startMs: number; endMs: number } {
+  const startMs = Date.parse(`${date}T00:00:00${IST_OFFSET}`);
+  return { startMs, endMs: startMs + 86400000 };
+}
+/**
+ * Rows to write for automatic minutes of one day. Rule: a value the person typed (row without `auto`) is never replaced;
+ * an earlier automatic value is updated only when the number changed; a day with no row gets the automatic number.
+ */
+export function mergeAutoMinutes(cols: Collections, date: string, minutes: Partial<Record<AppKey, number>>) {
+  const out: ReturnType<typeof screenRow>[] = [];
+  for (const app of Object.keys(AUTO_PACKAGES) as AppKey[]) {
+    const m = minutes[app];
+    if (typeof m !== 'number' || !Number.isFinite(m) || m < 0) continue;
+    const next = screenRow(date, app, m, true);
+    const cur = row(cols, next.id);
+    if (cur && cur.auto !== true) continue; // typed by the person: keep it
+    if (cur && cur.minutes === next.minutes) continue; // unchanged
+    out.push(next);
+  }
+  return out;
+}
+
+// ---------- Value of my time ----------
+export function cleanHourly(v: unknown): number {
+  const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v.replace(/[^\d.]/g, '')) : NaN;
+  return Number.isFinite(n) && n > 0 ? Math.min(1_000_000, Math.round(n)) : 0;
+}
+/** Rupees that the minutes are worth at the person's own hourly value. */
+export const timeValue = (minutes: number, hourly: number) => (minutes > 0 && hourly > 0 ? Math.round((minutes * hourly) / 60) : 0);
+/** 1234567 -> "12,34,567" (Indian grouping, no locale dependence). */
+export function inr(n: number): string {
+  const s = String(Math.round(Math.abs(n)));
+  const last3 = s.slice(-3);
+  const rest = s.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',');
+  return `${n < 0 ? '-' : ''}${rest ? `${rest},` : ''}${last3}`;
+}
+/** Scroll minutes recorded in the last 7 days (only logged days count). */
+export const weekMinutes = (w: Week) => w.days.reduce((s, d) => s + (d.logged ? d.minutes : 0), 0);
+export function valueLine(todayMin: number | null, weekMin: number, hourly: number): L | null {
+  if (hourly <= 0) return null;
+  const t = todayMin === null ? null : timeValue(todayMin, hourly);
+  const w = timeValue(weekMin, hourly);
+  const today = t === null ? { en: 'Today: not logged yet.', hi: 'आज: अभी दर्ज नहीं।' } : { en: `Today ${todayMin} min of scrolling = about ₹${inr(t)} of your time.`, hi: `आज ${todayMin} मिनट स्क्रॉलिंग = आपके समय के लगभग ₹${inr(t)}।` };
+  return { en: `${today.en} This week ${weekMin} min = about ₹${inr(w)}. (At ₹${inr(hourly)} an hour.)`, hi: `${today.hi} इस हफ़्ते ${weekMin} मिनट = लगभग ₹${inr(w)}। (₹${inr(hourly)} प्रति घंटे के हिसाब से।)` };
+}
+
+// ---------- Pause before apps (stats from the phone's own pause log) ----------
+export type PauseEntry = { at: number; pkg: string; outcome: string };
+export const PAUSE_SECONDS = [5, 10, 20];
+export function pauseStats(log: PauseEntry[], sinceMs: number) {
+  const recent = log.filter((e) => e && typeof e.at === 'number' && e.at >= sinceMs);
+  const wentBack = recent.filter((e) => e.outcome === 'went_back').length;
+  return { paused: recent.length, wentBack, opened: recent.filter((e) => e.outcome === 'opened').length };
 }

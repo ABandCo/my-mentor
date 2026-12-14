@@ -24,6 +24,19 @@ Sources: https://clickup.com/blog/goal-tracking-apps/ , https://www.usemotion.co
 - **Habit packs** (for "no habits"): Morning foundation, CA practice engine, Evening shutdown, Move and breathe, Family and growth. Max 3 added at once, each with a minimum version; a warning appears above 5 active habits.
 - **Time Mentor**: minutes per app (Instagram, YouTube, Facebook, WhatsApp, other) typed from Digital Wellbeing; your own daily limit; week bars; trend; hours you could reclaim; an if-then plan for the moment you scroll with a one-tap tiny habit.
 
+## Added in the goals upgrade (after 1.7.0)
+Goals now get one honest daily question and a visible record, instead of only a number.
+- **"Closer today?" log** per focus goal: Yes, a real step / A small step / Not today, plus an optional one-line "what I did". For "Not today" one tap on why (no time, next step unclear, avoided it, low energy, other). Stored in `journal_entries` as `glog:<goalId>:<date>` (kind `goal_log`); saving again replaces that day. Logic in `src/lib/goal-log.ts` (Progress Principle, Amabile).
+- **Momentum**: a 4-week dot chain per goal (unrecorded days are grey, never shown as a miss) and "days closer this week" (Monday to today).
+- **Never miss twice** (Atomic Habits): when the last two recorded days were "Not today", a gentle line tailored to the last reason and one tap to shrink the next action to a 2-minute version. The full step is kept and comes back once the 2-minute version is done; a 2-minute step logs as a small step and does not add to the goal's number.
+- **Lead measure** (4DX): optional key weekly action and count. Scoreboard = "Yes" days this week vs the target; "behind" only counts full days already gone, so Monday is never behind.
+- **Identity line** ("I am becoming someone who…") and **why it matters** on each card; **pre-mortem** question in the wizard (Gary Klein) that can be turned into the if-then plan.
+- **Weekly review**: each goal's last 7 days (counts, lead score, notes, reasons), wins, what blocked, and next week's one action per goal (it replaces that goal's next step and goes into today's planner). Old review rows still read fine.
+- **Compact Goals tab**: all focus goals fit on one screen; details open on tap; Goal science, other goals, habit packs and completed goals are folded.
+- **Home card** (`GoalToday`): one row per focus goal with %, the three one-tap answers, the next action and the never-miss-twice line.
+- Doing a goal's next action also records today as a step. No new notifications were added.
+- For Home and the widget: `goalTodayList(cols, today, measures?)`, `goalLogRow(goalId, date, closer, extra?)`, `closerOn(cols, goalId, date)` in `goal-studio.ts`.
+
 ## What is NOT built, and why
 - **Counting reels**: not possible without reading other apps' screens. Not built on purpose.
 - **Automatic minutes** (Usage access): possible, needs a native Android module and the user granting access in Settings. Not built yet.
@@ -34,5 +47,5 @@ Sources: https://clickup.com/blog/goal-tracking-apps/ , https://www.usemotion.co
 2. Goal-linked habit streak shown on the goal card (the habit is already linked; show it).
 3. Partner goals: a shared goal that both see through Couple Space (the couple space already supports shared goals).
 4. Monthly goal review report with a PDF.
-5. "Pre-mortem" prompt before big goals (what would make this fail?).
+5. ~~"Pre-mortem" prompt before big goals~~ (done in the wizard).
 6. Usage-access time tracking (opt-in) feeding Time Mentor automatically.

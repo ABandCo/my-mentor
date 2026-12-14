@@ -10,8 +10,9 @@ import { IconButton, ScreenHeader } from '@/components/kit';
 import { Button, Card, Chip, SectionTitle, T, tap } from '@/components/ui';
 import { liveRows } from '@/lib/collections';
 import {
-  DIST_KINDS, PRESETS, breakFor, distractionRow, distractionWeek, distractionsOf, focusSummary, focusedMin, isRunning, mmss, needsOutcome, planningHint, remainingSec, sessionRow, sessionsOf, type DistKind, type Outcome, type Session,
+  DIST_KINDS, PRESETS, type SessionKind, breakFor, distractionRow, distractionWeek, distractionsOf, focusSummary, focusedMin, isRunning, mmss, needsOutcome, planningHint, remainingSec, sessionRow, sessionsOf, type DistKind, type Outcome, type Session,
 } from '@/lib/focus';
+import { STUCK, stuckRow, stuckWeek, type StuckKey } from '@/lib/day-flow';
 import { dateKey } from '@/lib/metrics';
 import { uid, useStore } from '@/lib/store';
 import { colors, radius, space } from '@/theme/tokens';
@@ -20,13 +21,14 @@ const FOCUS_NOTIF = 'focus-end';
 
 export default function Focus() {
   const { state, dispatch } = useStore();
-  const params = useLocalSearchParams<{ min?: string }>();
+  const params = useLocalSearchParams<{ min?: string; start?: string }>();
   const today = dateKey();
   const sessions = useMemo(() => sessionsOf(state.collections), [state.collections]);
   const active = sessions.find(isRunning);
   const [now, setNow] = useState(Date.now());
   const [task, setTask] = useState('');
-  const [kind, setKind] = useState<'pomodoro' | 'deep' | 'custom'>(params.min ? 'custom' : 'pomodoro');
+  const [kind, setKind] = useState<SessionKind>(params.min ? 'custom' : params.start ? 'starter' : 'pomodoro');
+  const [stuck, setStuck] = useState<StuckKey | null>(null);
   const [custom, setCustom] = useState(params.min && /^\d+$/.test(params.min) ? params.min : '15');
   const [breakMin, setBreakMin] = useState<number | null>(null);
   const [breakEnd, setBreakEnd] = useState<number | null>(null);
@@ -124,6 +126,35 @@ export default function Focus() {
             {hint ? <T variant="caption">💡 {hint}</T> : null}
           </Card>
         )}
+
+        {!active ? (
+          <Card tone="honey" style={{ gap: 8 }}>
+            <T variant="label">WHY AM I STUCK?</T>
+            <T variant="caption">Pick the honest reason. You get one small way to start.</T>
+            <View style={s.chips}>
+              {STUCK.map((x) => <Chip key={x.key} label={x.label.en} selected={stuck === x.key} onPress={() => setStuck(x.key)} />)}
+            </View>
+            {stuck ? (
+              <>
+                <T variant="body">{STUCK.find((x) => x.key === stuck)!.fix.en}</T>
+                <Button
+                  kind="gold"
+                  label="▶ Just start for 2 minutes"
+                  onPress={() => {
+                    dispatch({ type: 'col/put', table: 'journal_entries', row: stuckRow(uid(), today, stuck, task) });
+                    setKind('starter');
+                    setStuck(null);
+                  }}
+                />
+              </>
+            ) : null}
+            {(() => {
+              const w = stuckWeek(state.collections, today);
+              const top = (Object.entries(w) as [StuckKey, number][]).sort((a, b) => b[1] - a[1])[0];
+              return top ? <T variant="caption">This week you got stuck most because: {STUCK.find((x) => x.key === top[0])!.label.en.toLowerCase()} ({top[1]}×)</T> : null;
+            })()}
+          </Card>
+        ) : null}
 
         <Card style={{ gap: 6 }}>
           <T variant="label">LAST 7 DAYS</T>

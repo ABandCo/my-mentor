@@ -83,7 +83,7 @@ export default function CommPractice() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <ScreenHeader title={sc.title} left={<IconButton icon="chevron-back" label="Back" onPress={() => router.back()} />} />
           <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>

@@ -157,7 +157,7 @@ export function DisciplineCard() {
       <LessonRow lang={cfg.nudgeLang} today={today} />
       {new Date(Date.now() + 330 * 60000).getUTCDay() === 0 ? <SundayRow lang={cfg.nudgeLang} /> : null}
 
-      <Button kind="gold" label="▶ Abhi 10 minute ka focus shuru karo" onPress={() => router.push('/focus?min=10' as never)} />
+      <Button kind="gold" label="▶ Bas 2 minute: abhi shuru karo" onPress={() => router.push('/focus?start=1' as never)} />
 
       {eveningOpen || eve ? (
         eve ? (

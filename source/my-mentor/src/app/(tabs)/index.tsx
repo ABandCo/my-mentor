@@ -4,6 +4,8 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { CoupleHomeCard } from '@/components/couple-home-card';
+import { MorningCard, ShutdownCard } from '@/components/day-cards';
 import { GoalToday } from '@/components/goal-today';
 import { StarterCard } from '@/components/starter-card';
 import { WakeCard } from '@/components/wake-card';
@@ -137,10 +139,7 @@ export default function Home() {
           </Animated.View>
         ) : null}
 
-        <StarterCard />
-        <WakeCard />
-        <GoalToday />
-        <DisciplineCard />
+        <MorningCard />
 
         {/* Today's One Thing */}
         <Animated.View entering={FadeInDown.delay(60).duration(350)}>
@@ -195,6 +194,58 @@ export default function Home() {
               </>
             )}
           </Card>
+        </Animated.View>
+
+        <GoalToday />
+        <CoupleHomeCard />
+
+        {/* Habits row */}
+        <Animated.View entering={FadeInDown.delay(180).duration(350)}>
+          <SectionTitle
+            title="Today's habits"
+            hi="आदतें"
+            action={
+              state.habits.length ? (
+                <T variant="caption">
+                  {habitsDone}/{state.habits.length} done
+                </T>
+              ) : null
+            }
+          />
+          {state.habits.length ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space(1.5), paddingRight: space(2) }}>
+              {state.habits.map((h) => {
+                const st = todayLogs[h.id];
+                const done = st === 'done';
+                return (
+                  <Pressable
+                    key={h.id}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: done }}
+                    accessibilityLabel={h.name}
+                    onPress={() => {
+                      tap(done ? 'light' : 'success');
+                      dispatch({ type: 'logHabit', date: today, habitId: h.id, status: done ? undefined : 'done' });
+                    }}
+                    style={[styles.habit, done && { backgroundColor: colors.primarySoft }]}>
+                    <ProgressRing size={58} stroke={5} progress={done ? 1 : st === 'partial' ? 0.5 : 0}>
+                      <Text style={{ fontSize: 22 }}>{h.emoji}</Text>
+                    </ProgressRing>
+                    <T variant="caption" style={{ color: colors.ink, textAlign: 'center' }}>
+                      {h.name}
+                    </T>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          ) : (
+            <EmptyState
+              emoji="🌱"
+              title="Plant your first habit"
+              body="Start with one tiny habit you can do even on a bad day."
+              action={<Button label="Add a habit" kind="soft" onPress={() => router.push('/habits')} />}
+            />
+          )}
         </Animated.View>
 
         {/* Next hour */}
@@ -252,54 +303,10 @@ export default function Home() {
           </Card>
         </Animated.View>
 
-        {/* Habits row */}
-        <Animated.View entering={FadeInDown.delay(180).duration(350)}>
-          <SectionTitle
-            title="Today's habits"
-            hi="आदतें"
-            action={
-              state.habits.length ? (
-                <T variant="caption">
-                  {habitsDone}/{state.habits.length} done
-                </T>
-              ) : null
-            }
-          />
-          {state.habits.length ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space(1.5), paddingRight: space(2) }}>
-              {state.habits.map((h) => {
-                const st = todayLogs[h.id];
-                const done = st === 'done';
-                return (
-                  <Pressable
-                    key={h.id}
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: done }}
-                    accessibilityLabel={h.name}
-                    onPress={() => {
-                      tap(done ? 'light' : 'success');
-                      dispatch({ type: 'logHabit', date: today, habitId: h.id, status: done ? undefined : 'done' });
-                    }}
-                    style={[styles.habit, done && { backgroundColor: colors.primarySoft }]}>
-                    <ProgressRing size={58} stroke={5} progress={done ? 1 : st === 'partial' ? 0.5 : 0}>
-                      <Text style={{ fontSize: 22 }}>{h.emoji}</Text>
-                    </ProgressRing>
-                    <T variant="caption" style={{ color: colors.ink, textAlign: 'center' }}>
-                      {h.name}
-                    </T>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          ) : (
-            <EmptyState
-              emoji="🌱"
-              title="Plant your first habit"
-              body="Start with one tiny habit you can do even on a bad day."
-              action={<Button label="Add a habit" kind="soft" onPress={() => router.push('/habits')} />}
-            />
-          )}
-        </Animated.View>
+        <DisciplineCard />
+        <ShutdownCard />
+        <StarterCard />
+        <WakeCard />
 
         {/* Commitments */}
         {openCommitments.length ? (

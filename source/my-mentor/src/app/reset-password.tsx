@@ -39,7 +39,7 @@ export default function ResetPassword() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <MentorOrb size={100} state={done ? 'celebrating' : 'idle'} />
           <T variant="h1" style={{ textAlign: 'center' }}>

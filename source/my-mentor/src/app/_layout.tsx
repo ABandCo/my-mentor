@@ -14,6 +14,7 @@ import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { NotificationBridge } from '@/components/notification-bridge';
+import { WidgetSync } from '@/components/widget-sync';
 import { installForegroundHandler } from '@/lib/notifications';
 import { StoreProvider } from '@/lib/store';
 import { colors } from '@/theme/tokens';
@@ -48,6 +49,7 @@ export default function RootLayout() {
       <ThemeProvider value={theme}>
         <StoreProvider>
           <NotificationBridge>
+            <WidgetSync />
             <StatusBar style="dark" />
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
           </NotificationBridge>

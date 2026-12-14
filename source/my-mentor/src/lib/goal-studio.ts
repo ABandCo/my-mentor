@@ -3,11 +3,14 @@
 // obstacle beats positive thinking alone (Oettingen's WOOP / mental contrasting + if-then plans), and a few focus goals beat many.
 // Pure module: no React, no storage; the screens dispatch the rows it returns.
 import { type Collections } from './collections';
-import { type Goal, type Horizon, windowFor } from './goals';
+import { closerOn, goalLogRow, leadScore, movedThisWeek, nudgeFor, type Closer, type LeadScore } from './goal-log';
+import { AREAS, type Goal, type Horizon, childrenOf, progressOf, windowFor } from './goals';
 import { lastNDates } from './metrics';
 import type { L } from './wisdom';
 
 export const MAX_FOCUS_GOALS = 3;
+// The daily "Closer today?" log lives in goal-log.ts; these two are re-exported here for Home and the widget.
+export { closerOn, goalLogRow };
 
 // ---------- goals that fill themselves ----------
 /** Where a goal's "current" number comes from. 'manual' = the person updates it. */
@@ -21,7 +24,17 @@ export const SOURCES: { key: Source; label: L; unit: string }[] = [
 ];
 /** Real numbers measured from the person's own records (the screen computes these once and passes them in). */
 export type Measures = { billingMonth: number; focusMinWeek: number; postsWeek: number; habitDoneWeek: (habitId: string) => number };
-export type StudioGoal = Goal & { source?: Source; wish?: string; obstacle?: string; ifThen?: string; nextAction?: string; step?: number; focus?: boolean };
+export type StudioGoal = Goal & {
+  source?: Source; wish?: string; obstacle?: string; ifThen?: string; nextAction?: string; step?: number; focus?: boolean;
+  /** "I am becoming someone who..." (Atomic Habits identity line). */
+  identity?: string;
+  /** Pre-mortem answer: the most likely reason it would fail. */
+  premortem?: string;
+  /** Lead measure (4DX): the key weekly action and how many times a week. */
+  leadAction?: string; leadPerWeek?: number | null;
+  /** When the next action was shrunk to a 2-minute version, the full step waits here. */
+  fullAction?: string | null;
+};
 
 /** A goal with a source shows the measured number instead of the stored one. Manual goals are untouched. */
 export function withAuto<T extends StudioGoal>(goals: T[], m: Measures): T[] {
@@ -105,6 +118,10 @@ export type WizardInput = {
   firstActionDay?: string; // YYYY-MM-DD
   habit?: { name: string; emoji: string; min: string } | null;
   due?: string;
+  identity?: string;
+  premortem?: string;
+  leadAction?: string;
+  leadPerWeek?: number;
   id: string; // new goal id
   actionId: string; // planner item id
   habitId: string;
@@ -130,17 +147,75 @@ export function buildGoal(i: WizardInput): WizardResult {
     why: (i.why ?? '').trim().slice(0, 160), obstacle: i.obstacle ?? '', ifThen: (i.ifThen ?? '').trim().slice(0, 200),
     nextAction: (i.firstAction ?? '').trim().slice(0, 120), step: 1, focus,
     habitIds: i.habit ? [i.habitId] : [],
+    identity: (i.identity ?? '').trim().slice(0, 100), premortem: (i.premortem ?? '').trim().slice(0, 160),
+    leadAction: (i.leadAction ?? '').trim().slice(0, 80), leadPerWeek: i.leadPerWeek && i.leadPerWeek > 0 ? Math.min(50, Math.round(i.leadPerWeek)) : null,
   };
   const res: WizardResult = { ok: true, goal };
   if (i.firstAction?.trim()) res.plannerItem = { id: i.actionId, title: i.firstAction.trim().slice(0, 120), date: isDay(i.firstActionDay) ? i.firstActionDay : i.today, priority: 'high', durationMin: 30, done: false, goalId: i.id };
   if (i.habit) res.habit = { habit: { id: i.habitId, name: i.habit.name.slice(0, 60), emoji: i.habit.emoji, createdAt: `${i.today}T06:00:00.000Z` }, meta: { id: i.habitId, minVersion: i.habit.min, purpose: `For my goal: ${title.slice(0, 60)}`, name: i.habit.name.slice(0, 60), emoji: i.habit.emoji } };
   return res;
 }
-/** Marking a goal's next action done: counts +step for goals the person updates by hand. Auto goals measure themselves. */
+/**
+ * Marking a goal's next action done: counts +step for goals the person updates by hand. Auto goals measure themselves.
+ * A finished 2-minute version brings the full step back and does not count as a full step.
+ */
 export function completeAction(g: StudioGoal): Record<string, unknown> {
+  if (g.fullAction) return { id: g.id, nextAction: g.fullAction, fullAction: null };
   const patch: Record<string, unknown> = { id: g.id, nextAction: '' };
   if (!isAuto(g) && g.target) patch.current = Math.min(g.target, (g.current ?? 0) + (g.step ?? 1));
   return patch;
+}
+/** Doing the next action is a recorded step, so it also logs today as closer (a 2-minute version counts as a small step). Never downgrades a "yes". */
+export function logForActionDone(cols: Collections, g: StudioGoal, today: string) {
+  const want: Closer = g.fullAction ? 'small' : 'yes';
+  const had = closerOn(cols, g.id, today);
+  if (had === 'yes' || had === want) return null;
+  return goalLogRow(g.id, today, want);
+}
+/** Saving the identity line, why and lead measure on an existing goal (only when the person presses Save). */
+export function detailsPatch(id: string, d: { why?: string; identity?: string; leadAction?: string; leadPerWeek?: string | number }) {
+  const n = Math.round(Number(d.leadPerWeek ?? 0));
+  return { id, why: (d.why ?? '').trim().slice(0, 160), identity: (d.identity ?? '').trim().slice(0, 100), leadAction: (d.leadAction ?? '').trim().slice(0, 80), leadPerWeek: n > 0 ? Math.min(50, n) : null };
+}
+
+// ---------- Today list for Home and the widget ----------
+export type GoalTodayItem = {
+  id: string; title: string; emoji?: string;
+  /** 0..100, or null when the goal has no number to measure. */
+  pct: number | null;
+  closer: Closer | null;
+  movedThisWeek: number;
+  nudge?: L;
+  nextAction?: string;
+  lead?: LeadScore;
+};
+/** The goals shown on Home: active focus goals (or, if none is flagged focus, the first active goals), at most 3. */
+export function todayGoals(cols: Collections, m?: Measures): StudioGoal[] {
+  const raw = Object.values(cols.goals ?? {}).filter((r) => !r.deletedAt) as StudioGoal[];
+  const all = m ? withAuto(raw, m) : raw;
+  const active = all.filter((g) => g.status === 'active').sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+  const focus = active.filter((g) => g.focus);
+  const roots = active.filter((g) => !g.parentId);
+  return (focus.length ? focus : roots.length ? roots : active).slice(0, MAX_FOCUS_GOALS);
+}
+export function goalTodayList(cols: Collections, today: string, m?: Measures): GoalTodayItem[] {
+  const raw = Object.values(cols.goals ?? {}).filter((r) => !r.deletedAt) as StudioGoal[];
+  const all = m ? withAuto(raw, m) : raw;
+  const activeAll = all.filter((g) => g.status === 'active');
+  return todayGoals(cols, m).map((g) => {
+    const hasKids = childrenOf(activeAll, g.id).length > 0;
+    const pct = (g.target && g.target > 0) || hasKids || g.status === 'done' ? Math.round(progressOf(g, activeAll) * 100) : null;
+    const item: GoalTodayItem = {
+      id: g.id, title: g.title, emoji: AREAS.find((a) => a.key === g.area)?.emoji, pct,
+      closer: closerOn(cols, g.id, today), movedThisWeek: movedThisWeek(cols, g.id, today),
+    };
+    const nudge = nudgeFor(cols, g.id, today);
+    if (nudge) item.nudge = nudge;
+    if (g.nextAction) item.nextAction = g.nextAction;
+    const lead = leadScore(cols, g, today);
+    if (lead) item.lead = lead;
+    return item;
+  });
 }
 
 // ---------- habit packs (fixes "no habits"): small, with a minimum version, 1-3 at a time ----------
@@ -163,10 +238,16 @@ export const habitLoadHint = (activeCount: number): L | null =>
   activeCount > 5 ? { en: `You have ${activeCount} active habits. Start with 3: the rest can wait until these feel automatic.`, hi: `आपकी ${activeCount} आदतें चालू हैं। 3 से शुरू करो: बाकी तब जब ये सहज हो जाएँ।` } : null;
 
 // ---------- weekly review ----------
-export type Review = { week: string; wins: string; blocked: string; next: string; at: string };
-export const reviewRow = (week: string, r: Omit<Review, 'week' | 'at'>, now: Date) => ({ id: `grev:${week}`, kind: 'goal_review', week, wins: r.wins.trim().slice(0, 200), blocked: r.blocked.trim().slice(0, 200), next: r.next.trim().slice(0, 200), at: now.toISOString() });
+/** Per-goal part of a weekly review (added in 1.8; older reviews have none). */
+export type ReviewGoal = { goalId: string; title: string; yes: number; small: number; no: number; lead?: { done: number; target: number } | null; next: string };
+export type Review = { week: string; wins: string; blocked: string; next: string; at: string; goals?: ReviewGoal[] };
+export const reviewRow = (week: string, r: Omit<Review, 'week' | 'at' | 'goals'>, now: Date, goals?: ReviewGoal[]) => {
+  const row: Record<string, unknown> & { id: string; wins: string; blocked: string; next: string } = { id: `grev:${week}`, kind: 'goal_review', week, wins: r.wins.trim().slice(0, 200), blocked: r.blocked.trim().slice(0, 200), next: r.next.trim().slice(0, 200), at: now.toISOString() };
+  if (goals?.length) row.goals = goals.slice(0, MAX_FOCUS_GOALS).map((g) => ({ ...g, title: g.title.slice(0, 100), next: g.next.trim().slice(0, 120) }));
+  return row;
+};
 export const reviewsOf = (cols: Collections): Review[] =>
-  Object.values(cols.journal_entries ?? {}).filter((r) => !r.deletedAt && r.kind === 'goal_review').map((r) => ({ week: String(r.week), wins: String(r.wins ?? ''), blocked: String(r.blocked ?? ''), next: String(r.next ?? ''), at: String(r.at ?? '') })).sort((a, b) => b.week.localeCompare(a.week));
+  Object.values(cols.journal_entries ?? {}).filter((r) => !r.deletedAt && r.kind === 'goal_review').map((r) => ({ week: String(r.week), wins: String(r.wins ?? ''), blocked: String(r.blocked ?? ''), next: String(r.next ?? ''), at: String(r.at ?? ''), ...(Array.isArray(r.goals) ? { goals: r.goals as ReviewGoal[] } : {}) })).sort((a, b) => b.week.localeCompare(a.week));
 /** Review is due when there are active goals and none was done in the last 7 days. */
 export function reviewDue(cols: Collections, activeGoals: number, today: string): boolean {
   if (activeGoals === 0) return false;

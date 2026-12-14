@@ -3,12 +3,12 @@
 Owner: Arpan Bohra, practising CA (GST litigation first). Users: Arpan and his wife Priya. Private family app, two phones. The AI mentor is called **Krishna** (a guru plus a modern "Chanakya Niti" voice). Reply to the owner in plain language: he is a layman for software. Be honest about what is and is not verified.
 
 ## What it is
-Expo / React Native (expo-router, TypeScript) app, offline-first, syncing to Supabase when signed in. Android APK is built on GitHub Actions (no Expo account needed). Version 1.7.0, versionCode 12, package `com.arpanbohra.mymentor`.
+Expo / React Native (expo-router, TypeScript) app, offline-first, syncing to Supabase when signed in. Android APK is built on GitHub Actions (no Expo account needed). Version 1.8.0, versionCode 13, package `com.arpanbohra.mymentor`.
 
 ## Commands (run in this folder)
 ```
 npm ci
-npm test                                   # 175 tests, Node 22+; must stay green
+npm test                                   # 222 tests, Node 22+; must stay green
 node node_modules/typescript/bin/tsc --noEmit
 node node_modules/expo/bin/cli export --platform web --output-dir dist-web   # proves the bundle builds
 node scripts/sync-nudge-copy.mjs           # after editing src/lib/nudges.ts (a test checks the server copy)
@@ -30,7 +30,7 @@ Read `AGENTS.md` too (Expo changes fast: check docs for any Expo/EAS/RN API befo
 5. **Notifications must stay few.** Research and the owner's own experience: too many pushes make him stop opening the app. Defaults must not exceed what the 7-Day Start diet allows for new users. Scheduling is serialised and ids are stable (no duplicates). Do not claim "delivered" for merely scheduled notifications.
 6. **Opt-in data sharing, opt-in nudges, changes to schedules/goals need the person's yes** (AI and the engine may only suggest).
 7. **Do not add unbuilt UI.** Every button must work and have a test where it has logic.
-8. Do not count reels or read other apps' screens (not possible without restricted Accessibility access; deliberately not built).
+8. Never count reels or read other apps' screens. The only Accessibility use is the opt-in "pause before apps" service (`modules/mm-native`): off until the person turns it on, limited to Instagram/YouTube/Facebook window-state events with `canRetrieveWindowContent="false"`, it only learns WHICH app came to the front and shows a pause screen; it never reads screen content. Automatic minutes use Android Usage access (opt-in, minutes per app only).
 
 ## Build and deploy
 - Push to the working branch (see workflow `on.push.branches`; change it to your branch). GitHub builds in about 15 minutes; download artifact **My-Mentor-APK** (a zip containing `My-Mentor.apk`) from the run page.
@@ -45,3 +45,10 @@ Tables (owner-only RLS): profiles, habits, habit_logs, day_plans, hour_checkins,
 ## Known gaps and next ideas (ranked)
 1. Permanent signing key (above). 2. Firebase/FCM so server nudges reach a closed app (Android needs it). 3. Home-screen widget with a one-tap check-in (biggest friction reducer). 4. Opt-in automatic screen-time minutes via Android Usage access (native module; needs the user to grant access). 5. Auto-schedule goal actions into free time. 6. Partner buddy/shared goals via Couple Space. 7. Full UI redesign (design system, dark mode, avatars, celebration screens). 8. Couple challenges, extra gamification. 9. Google Calendar sync (needs a Google Cloud OAuth client). 10. Update the old website at abandco.github.io/my-mentor (still the first web build).
 Nothing in 1.5-1.7 has been run on a real phone yet: ask the owner for the exact error text/screenshots when something fails.
+
+## 1.8.0 (Dec 2026): focus on use, not features
+- Home feed order: mood → Morning card (thought of the day, "what we're building", Start my day 0–5 from real actions) → One Thing → Goals "closer today?" → Couple card → habits → this hour → Discipline → evening Close the day (from 17:00: done, moves, tomorrow's One Thing, 3 good things) → 7-Day Start, wake.
+- `src/lib/day-flow.ts` (pure, tested): quotes (own words), mission row, good3 rows, shutdown rows, stuck check, breathing phases, calm rows. All in journal_entries, no migration.
+- Focus: "Just 2 minutes" preset first, and the "why am I stuck" check. Calm corner `/calm` with a muteable sound (assets/sounds/calm-breath.wav, generated tone).
+- Widgets refresh from `src/components/widget-sync.tsx` (root layout). Couple Space rebuilt (Today/Dates/Story/Talk). Goals log "closer today?". Children removed; Communication Lab and Work & Business sit under "More tools" in Grow.
+- Default Krishna tone is now gentle (warm), still changeable in Settings. KeyboardAvoidingView uses behavior "padding" on Android too (edge-to-edge hid the composer).
