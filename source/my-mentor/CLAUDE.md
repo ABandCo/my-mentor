@@ -3,7 +3,7 @@
 Owner: Arpan Bohra, practising CA (GST litigation first). Users: Arpan and his wife Priya. Private family app, two phones. The AI mentor is called **Krishna** (a guru plus a modern "Chanakya Niti" voice). Reply to the owner in plain language: he is a layman for software. Be honest about what is and is not verified.
 
 ## What it is
-Expo / React Native (expo-router, TypeScript) app, offline-first, syncing to Supabase when signed in. Android APK is built on GitHub Actions (no Expo account needed). Version 1.8.0, versionCode 13, package `com.arpanbohra.mymentor`.
+Expo / React Native (expo-router, TypeScript) app, offline-first, syncing to Supabase when signed in. Android APK is built on GitHub Actions (no Expo account needed). Version 1.8.0, versionCode 100 (jumped from 13 on 14 Dec 2026 so no older Expo or CI build can ever be "newer"), package `com.arpanbohra.mymentor`.
 
 ## Commands (run in this folder)
 ```
