@@ -180,6 +180,7 @@ jobs:
     steps:
       - name: Is the Expo token set?
         id: has
+        working-directory: ${{ github.workspace }} # runs before checkout, so the app folder does not exist yet
         run: echo "yes=$([ -n "$EXPO_TOKEN" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         if: steps.has.outputs.yes == 'true'
