@@ -12,7 +12,7 @@
     },
     "android": {
       "package": "com.arpanbohra.mymentor",
-      "versionCode": 100,
+      "versionCode": 101,
       "permissions": [
         "POST_NOTIFICATIONS",
         "RECEIVE_BOOT_COMPLETED",

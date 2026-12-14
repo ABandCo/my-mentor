@@ -95,7 +95,8 @@ jobs:
         run: |
           BT=$ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)
           note() { printf '%s' "$2" | tr '\n' '|' | sed 's/^/::notice title='"$1"'::/'; echo; }
-          note badging "$($BT/aapt2 dump badging out/My-Mentor.apk | grep -E "^package|^sdkVersion|^targetSdkVersion|^native-code|^application-label:")"
+          note badging "$($BT/aapt2 dump badging out/My-Mentor.apk | grep -E "^package|^sdkVersion|^targetSdkVersion|^native-code|^application-label:|^uses-permission")"
+          note services "$($BT/aapt2 dump xmltree --file AndroidManifest.xml out/My-Mentor.apk | grep -A1 -E "E: (service|receiver)" | grep -oE '"[^"]*(Service|Widget|Receiver)[^"]*"' | sort -u)"
           note signature "$($BT/apksigner verify --verbose --print-certs out/My-Mentor.apk 2>&1 | grep -E "Verifies|Verified using|SHA-256|DN|WARNING|ERROR" | head -12)"
           note manifest "$($BT/aapt2 dump xmltree --file AndroidManifest.xml out/My-Mentor.apk | grep -E "debuggable|testOnly|extractNativeLibs|E: (service|receiver|activity)|exported|minSdk" | head -40)"
           note size "$(ls -l out/My-Mentor.apk) | zipalign: $($BT/zipalign -c -P 16 4 out/My-Mentor.apk >/dev/null && echo ok || echo FAIL)"
@@ -104,3 +105,32 @@ jobs:
           name: My-Mentor-APK
           path: source/my-mentor/out/My-Mentor.apk
           retention-days: 30
+
+  # Tester: installs the new file on Android 15 and 16 emulators, the way a phone does, and notes the result.
+  install-test:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [35, 36]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: My-Mentor-APK
+          path: apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash .github/scripts/install-test.sh apk/My-Mentor.apk

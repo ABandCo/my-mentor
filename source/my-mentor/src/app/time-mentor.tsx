@@ -2,6 +2,7 @@
 // (typed numbers are never replaced); otherwise they type what Digital Wellbeing shows. The mentor compares them with THEIR
 // limit, shows the week, turns the excess into hours and rupees (at their own hourly value), helps plan the moment they usually
 // scroll, and offers the opt-in "pause before Instagram" screen. It cannot count reels or read other apps' screens.
+import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, ScrollView, StyleSheet, TextInput, View } from 'react-native';
@@ -23,6 +24,9 @@ import {
 } from '@/lib/screen-time';
 import { uid, useStore } from '@/lib/store';
 import { colors, radius, space } from '@/theme/tokens';
+
+// The standard APK leaves the pause service out (see app.config.js); only the full build shows this card.
+const pauseBuilt = Constants.expoConfig?.extra?.pauseService === true;
 
 export default function TimeMentor() {
   const { state, dispatch } = useStore();
@@ -170,7 +174,7 @@ export default function TimeMentor() {
           {valueTxt ? <T variant="body">💰 {L(valueTxt)}</T> : <T variant="caption">{L({ en: 'Set your hourly value to see what scrolling costs you in rupees.', hi: 'प्रति घंटे की क़ीमत लिखो, फिर दिखेगा कि स्क्रॉलिंग रुपयों में कितनी पड़ती है।' })}</T>}
         </Card>
 
-        {nativeAvailable ? (
+        {nativeAvailable && pauseBuilt ? (
           <Card style={{ gap: 8 }}>
             <T variant="label">{L({ en: 'PAUSE BEFORE APPS', hi: 'ऐप से पहले एक ठहराव' })}</T>
             <T variant="caption">{L({ en: 'When you open Instagram, a calm screen asks "What were you about to do?" and waits a few seconds. Go back, or open it anyway: your choice.', hi: 'Instagram खोलते ही एक शांत स्क्रीन पूछती है "आप क्या करने वाले थे?" और कुछ सेकंड रुकती है। वापस जाओ या फिर भी खोलो: आपकी मर्ज़ी।' })}</T>
