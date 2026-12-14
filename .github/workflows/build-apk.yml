@@ -90,6 +90,15 @@ jobs:
           $BT/apksigner verify --verbose out/My-Mentor.apk | head -8
           $BT/aapt2 dump badging out/My-Mentor.apk | grep -E "^package|^sdkVersion|^targetSdkVersion|^native-code|^compileSdk" | head -6
           unzip -tq out/My-Mentor.apk
+      # Same facts as notes on the run page, so they can be read without downloading the log.
+      - name: Install facts (shown on the run page)
+        run: |
+          BT=$ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)
+          note() { printf '%s' "$2" | tr '\n' '|' | sed 's/^/::notice title='"$1"'::/'; echo; }
+          note badging "$($BT/aapt2 dump badging out/My-Mentor.apk | grep -E "^package|^sdkVersion|^targetSdkVersion|^native-code|^application-label:")"
+          note signature "$($BT/apksigner verify --verbose --print-certs out/My-Mentor.apk 2>&1 | grep -E "Verifies|Verified using|SHA-256|DN|WARNING|ERROR" | head -12)"
+          note manifest "$($BT/aapt2 dump xmltree --file AndroidManifest.xml out/My-Mentor.apk | grep -E "debuggable|testOnly|extractNativeLibs|E: (service|receiver|activity)|exported|minSdk" | head -40)"
+          note size "$(ls -l out/My-Mentor.apk) | zipalign: $($BT/zipalign -c -P 16 4 out/My-Mentor.apk >/dev/null && echo ok || echo FAIL)"
       - uses: actions/upload-artifact@v4
         with:
           name: My-Mentor-APK
